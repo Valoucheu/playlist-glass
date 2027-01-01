@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1020" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Playlist Glass</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<style>
+  :root {
+    --aura: #38bdf8;
+    --aura-rgb: 56, 189, 248;
+    --bg-base: #090d1a;
+    --glass: rgba(255, 255, 255, 0.085);
+    --glass-strong: rgba(255, 255, 255, 0.135);
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --text-primary: rgba(248, 250, 252, 0.98);
+    --text-secondary: rgba(226, 232, 240, 0.8);
+    --text-muted: rgba(148, 163, 184, 0.78);
+    --radius-card: 20px;
+    --radius-pill: 999px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Fond animé Liquid Glass OLED pour Pixel 7 */
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at 20% 0%, #162040 0%, #090d1a 60%, #050711 100%);
+    pointer-events: none;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+    opacity: 0.42;
+    transition: background 500ms ease;
+    will-change: transform;
+  }
+
+  .orb-1 {
+    width: 78vw;
+    height: 78vw;
+    top: -18vw;
+    right: -18vw;
+    background: radial-gradient(circle, rgba(var(--aura-rgb), 0.95), transparent 68%);
+    animation: floatOrb1 14s ease-in-out infinite alternate;
+  }
+
+  .orb-2 {
+    width: 72vw;
+    height: 72vw;
+    bottom: -10vw;
+    left: -22vw;
+    background: radial-gradient(circle, rgba(124, 58, 237, 0.72), transparent 70%);
+    animation: floatOrb2 18s ease-in-out infinite alternate;
+  }
+
+  .orb-3 {
+    width: 54vw;
+    height: 54vw;
+    top: 42%;
+    left: 25%;
+    background: radial-gradient(circle, rgba(var(--aura-rgb), 0.42), transparent 72%);
+    animation: floatOrb1 20s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes floatOrb1 {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(-18px, 24px) scale(1.08); }
+  }
+  @keyframes floatOrb2 {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(22px, -20px) scale(1.1); }
+  }
+
+  /* Conteneur principal */
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding-top: calc(var(--safe-top) + 10px);
+    padding-bottom: calc(var(--safe-bottom) + 78px);
+  }
+
+  /* En-tête compact */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 16px 10px;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .brand-orb {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff, var(--aura));
+    box-shadow: 0 0 14px rgba(var(--aura-rgb), 0.95);
+    transition: background 320ms ease, box-shadow 320ms ease;
+  }
+
+  .brand-name {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .sp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    cursor: pointer;
+  }
+
+  .sp-chip.connected {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(74, 222, 128, 0.58);
+    color: #dcfce7;
+  }
+
+  .sp-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94a3b8;
+  }
+
+  .sp-chip.connected .sp-dot {
+    background: #4ade80;
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);
+  }
+
+  /* Surfaces Liquid Glass */
+  .glass-card {
+    position: relative;
+    border-radius: var(--radius-card);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.125) 0%, rgba(255, 255, 255, 0.045) 100%);
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Vues */
+  .view {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .view.hidden {
+    display: none;
+  }
+
+  /* ================= VUE QUIZZ ================= */
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .stat-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(18px);
+  }
+
+  .stat-pill.streak {
+    background: rgba(249, 115, 22, 0.24);
+    border-color: rgba(251, 146, 60, 0.55);
+    color: #ffedd5;
+  }
+
+  .stat-pill.review {
+    background: rgba(236, 72, 153, 0.24);
+    border-color: rgba(244, 114, 182, 0.55);
+    color: #fce7f3;
+  }
+
+  .style-select {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: #f8fafc;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: var(--radius-pill);
+    padding: 5px 11px;
+    outline: none;
+  }
+
+  .style-select option {
+    background: #0f172a;
+    color: #f8fafc;
+  }
+
+  /* Blind Test Player Card */
+  .blind-card {
+    padding: 13px 14px;
+    background:
+      radial-gradient(120% 100% at 0% 0%, rgba(30, 215, 96, 0.22), transparent 62%),
+      linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .blind-top {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .eq-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 24px;
+    width: 26px;
+    flex-shrink: 0;
+  }
+
+  .eq-bars span {
+    display: block;
+    width: 4px;
+    height: 7px;
+    border-radius: 99px;
+    background: #4ade80;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.75);
+  }
+
+  .eq-bars.playing span {
+    animation: eqPulse 0.85s ease-in-out infinite alternate;
+  }
+  .eq-bars.playing span:nth-child(2) { animation-delay: 0.16s; }
+  .eq-bars.playing span:nth-child(3) { animation-delay: 0.34s; }
+  .eq-bars.playing span:nth-child(4) { animation-delay: 0.1s; }
+
+  @keyframes eqPulse {
+    0% { height: 6px; }
+    100% { height: 24px; }
+  }
+
+  .blind-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .blind-title {
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .review-badge {
+    display: none;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: rgba(244, 63, 94, 0.38);
+    border: 1px solid rgba(251, 113, 133, 0.75);
+    color: #ffe4e6;
+  }
+
+  .review-badge.visible {
+    display: inline-block;
+  }
+
+  .blind-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .blind-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .glass-btn {
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+    border-radius: var(--radius-pill);
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: transform 120ms ease, background 150ms ease;
+  }
+
+  .glass-btn:active {
+    transform: scale(0.95);
+  }
+
+  .glass-btn.spotify {
+    flex: 1;
+    background: linear-gradient(135deg, rgba(30, 215, 96, 0.45), rgba(16, 185, 129, 0.4));
+    border-color: rgba(74, 222, 128, 0.7);
+  }
+
+  /* Blocs Questions tactiles */
+  .q-block {
+    padding: 12px;
+    transition: border-color 200ms ease, background 200ms ease;
+  }
+
+  .q-block.ok {
+    border-color: rgba(74, 222, 128, 0.85);
+    background: rgba(22, 163, 74, 0.22);
+  }
+
+  .q-block.bad {
+    border-color: rgba(248, 113, 113, 0.85);
+    background: rgba(220, 38, 38, 0.22);
+  }
+
+  .q-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin-bottom: 9px;
+  }
+
+  .q-mark {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  .q-mark.ok { color: #86efac; }
+  .q-mark.bad { color: #fca5a5; }
+
+  .decade-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+
+  .dec-btn {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 9px 4px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    opacity: 0.86;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    transition: transform 120ms ease, opacity 120ms ease, border-color 120ms ease;
+  }
+
+  .dec-btn:active { transform: scale(0.95); }
+
+  .dec-btn.selected {
+    opacity: 1;
+    border-color: #ffffff;
+    transform: scale(1.04);
+    box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.35), 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .genre-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .gen-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.085);
+    color: var(--text-primary);
+    border-radius: var(--radius-pill);
+    padding: 8px 13px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
+  }
+
+  .gen-btn:active { transform: scale(0.95); }
+
+  .gen-btn.selected {
+    background: rgba(56, 189, 248, 0.36);
+    border-color: #ffffff;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  .style-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Champ Artiste + suggestions */
+  .input-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 15px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .input-pill:focus-within {
+    border-color: rgba(var(--aura-rgb), 0.85);
+    box-shadow: 0 0 0 3px rgba(var(--aura-rgb), 0.22);
+  }
+
+  .glass-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 500;
+    font-family: inherit;
+  }
+
+  .glass-input::placeholder {
+    color: rgba(203, 213, 225, 0.52);
+  }
+
+  .ac-list {
+    display: none;
+    margin-top: 7px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ac-list.open {
+    display: flex;
+  }
+
+  .ac-chip {
+    padding: 7px 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(56, 189, 248, 0.24);
+    border: 1px solid rgba(125, 211, 252, 0.55);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ac-chip:active {
+    transform: scale(0.95);
+  }
+
+  /* Actions Quizz */
+  .action-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .primary-btn {
+    flex: 1;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.72), rgba(124, 58, 237, 0.72));
+    color: #ffffff;
+    border-radius: var(--radius-pill);
+    padding: 13px 18px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 10px 24px rgba(0, 0, 0, 0.32);
+  }
+
+  .primary-btn:active { transform: scale(0.97); }
+
+  .primary-btn.next-mode {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.78), rgba(14, 165, 233, 0.78));
+  }
+
+  .skip-btn {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text-secondary);
+    border-radius: var(--radius-pill);
+    padding: 13px 15px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Carte Bonne Réponse */
+  .answer-card {
+    display: none;
+    padding: 14px;
+  }
+
+  .answer-card.visible { display: block; }
+
+  .answer-card.correct {
+    background: linear-gradient(145deg, rgba(22, 163, 74, 0.38), rgba(15, 23, 42, 0.55));
+    border-color: rgba(74, 222, 128, 0.8);
+  }
+
+  .answer-card.wrong {
+    background: linear-gradient(145deg, rgba(220, 38, 38, 0.34), rgba(15, 23, 42, 0.6));
+    border-color: rgba(248, 113, 113, 0.8);
+  }
+
+  .answer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .answer-verdict { font-size: 14px; font-weight: 800; }
+  .answer-card.correct .answer-verdict { color: #86efac; }
+  .answer-card.wrong .answer-verdict { color: #fca5a5; }
+  .answer-repeat { font-size: 11.5px; font-weight: 700; color: #fde68a; }
+  .answer-song { font-size: 16px; font-weight: 800; color: #ffffff; }
+  .answer-artist { font-size: 13.5px; color: var(--text-secondary); margin: 2px 0 10px; }
+
+  .badges-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .decade-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 15px;
+    border-radius: var(--radius-pill);
+    font-size: 14.5px;
+    font-weight: 800;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 6px 16px rgba(0, 0, 0, 0.25);
+  }
+
+  .style-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+
+  /* ================= VUE RECHERCHE ================= */
+  .search-clear {
+    display: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-size: 12px;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .search-clear.visible { display: grid; }
+
+  .hero-card {
+    padding: 14px;
+    background:
+      radial-gradient(120% 100% at 100% 0%, rgba(var(--aura-rgb), 0.26), transparent 62%),
+      linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.045));
+  }
+
+  .hero-title { font-size: 16px; font-weight: 800; }
+  .hero-artist { font-size: 13px; color: var(--text-secondary); margin: 2px 0 11px; }
+
+  .hero-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .result-row {
+    padding: 11px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .result-row.selected {
+    background: rgba(var(--aura-rgb), 0.2);
+    border-color: rgba(var(--aura-rgb), 0.6);
+  }
+
+  .row-meta { min-width: 0; flex: 1; }
+  .row-title { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-artist { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .row-tags { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .mini-dec { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: var(--radius-pill); }
+  .mini-sty { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); }
+
+  /* ================= VUE SPOTIFY CONFIG ================= */
+  .cfg-card {
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .cfg-title {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .cfg-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .uri-box {
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-family: monospace;
+    font-size: 12px;
+    color: #86efac;
+    word-break: break-all;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .cfg-msg {
+    font-size: 12.5px;
+    color: #fde68a;
+    min-height: 16px;
+  }
+
+  .device-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .device-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .device-item.active {
+    background: rgba(34, 197, 94, 0.24);
+    border-color: rgba(74, 222, 128, 0.7);
+  }
+
+  /* Dock Liquid Glass flottant en bas */
+  .bottom-dock {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + 12px);
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: var(--radius-pill);
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(28px) saturate(200%);
+    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 14px 36px rgba(0, 0, 0, 0.52);
+  }
+
+  .dock-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 18px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background 180ms ease, color 180ms ease, transform 120ms ease;
+    white-space: nowrap;
+  }
+
+  .dock-btn:active { transform: scale(0.95); }
+
+  .dock-btn.active {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  }
+</style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app">
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-orb"></div>
+        <span class="brand-name">Playlist Glass</span>
+      </div>
+      <button class="sp-chip" id="topSpotifyChip" type="button">
+        <span class="sp-dot"></span>
+        <span id="topSpotifyLabel">API Spotify</span>
+      </button>
+    </div>
+
+    <!-- ==================== VUE QUIZZ ==================== -->
+    <section class="view" id="viewQuiz">
+      <div class="stats-bar">
+        <div class="stat-group">
+          <span class="stat-pill" id="statScore">✓ 0/0</span>
+          <span class="stat-pill streak" id="statStreak">🔥 0</span>
+          <span class="stat-pill review" id="statReview">🔁 0</span>
+        </div>
+        <select class="style-select" id="quizStyleFilter"></select>
+      </div>
+
+      <div class="glass-card blind-card">
+        <div class="blind-top">
+          <div class="eq-bars" id="eqBars">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="blind-meta">
+            <div class="blind-title">
+              <span id="blindTitle">Prêt pour le Blind Test</span>
+              <span class="review-badge" id="reviewBadge">🔁 RÉVISION</span>
+            </div>
+            <div class="blind-sub" id="blindSub">Appuie sur Lancer pour jouer sur Spotify</div>
+          </div>
+        </div>
+        <div class="blind-controls">
+          <button class="glass-btn spotify" id="quizPlayBtn" type="button">▶ Lancer sur Spotify</button>
+          <button class="glass-btn" id="quizPauseBtn" type="button" title="Pause / Lecture">⏯</button>
+          <button class="glass-btn" id="quizSeekBtn" type="button" title="Avancer +25 s">+25s ⏩</button>
+        </div>
+      </div>
+
+      <!-- 1. Décennie -->
+      <div class="glass-card q-block" id="secDecade">
+        <div class="q-head">
+          <span>1 · Décennie</span>
+          <span class="q-mark" id="markDecade"></span>
+        </div>
+        <div class="decade-grid" id="quizDecadeGrid"></div>
+      </div>
+
+      <!-- 2. Genre -->
+      <div class="glass-card q-block" id="secGenre">
+        <div class="q-head">
+          <span>2 · Genre général</span>
+          <span class="q-mark" id="markGenre"></span>
+        </div>
+        <div class="genre-grid" id="quizGenreGrid"></div>
+      </div>
+
+      <!-- 3. Artiste -->
+      <div class="glass-card q-block" id="secArtist">
+        <div class="q-head">
+          <span>3 · Artiste</span>
+          <span class="q-mark" id="markArtist"></span>
+        </div>
+        <div class="input-pill">
+          <input id="quizArtistInput" class="glass-input" type="text" autocomplete="off" spellcheck="false" placeholder="Tape l'artiste (ex. Armstrong, Brel…)" />
+        </div>
+        <div class="ac-list" id="artistSuggestions"></div>
+      </div>
+
+      <!-- Boutons -->
+      <div class="action-row">
+        <button class="primary-btn" id="quizSubmitBtn" type="button">Valider</button>
+        <button class="skip-btn" id="quizSkipBtn" type="button">Je ne sais pas</button>
+      </div>
+
+      <!-- Carte Bonne Réponse -->
+      <div class="glass-card answer-card" id="answerCard">
+        <div class="answer-head">
+          <span class="answer-verdict" id="answerVerdict"></span>
+          <span class="answer-repeat" id="answerRepeat"></span>
+        </div>
+        <div class="answer-song" id="answerSong"></div>
+        <div class="answer-artist" id="answerArtist"></div>
+        <div class="badges-row">
+          <span class="decade-pill" id="answerDecade">—</span>
+          <span class="style-pill" id="answerStyle">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VUE RECHERCHE ==================== -->
+    <section class="view hidden" id="viewSearch">
+      <div class="input-pill glass-card" style="border-radius:999px;">
+        <span>🔍</span>
+        <input id="searchInput" class="glass-input" type="text" autocomplete="off" spellcheck="false" placeholder="Rechercher parmi les 252 morceaux…" />
+        <button class="search-clear" id="searchClearBtn" type="button">✕</button>
+      </div>
+
+      <div class="glass-card hero-card">
+        <div class="hero-title" id="heroTitle">Chargement…</div>
+        <div class="hero-artist" id="heroArtist"></div>
+        <div class="hero-bottom">
+          <div class="badges-row">
+            <span class="decade-pill" id="heroDecade">—</span>
+            <span class="style-pill"><span class="style-dot" id="heroDot"></span><span id="heroStyle">—</span></span>
+          </div>
+          <button class="glass-btn spotify" id="heroPlayBtn" type="button" style="flex:0;padding:8px 14px;">▶ Spotify</button>
+        </div>
+      </div>
+
+      <div class="results-list" id="resultsList"></div>
+    </section>
+
+    <!-- ==================== VUE SPOTIFY CONFIG ==================== -->
+    <section class="view hidden" id="viewConfig">
+      <div class="glass-card cfg-card">
+        <div class="cfg-title">🔑 Connexion API Spotify (Pixel 7)</div>
+        <div class="cfg-text">
+          Tu peux réutiliser le <b>même Client ID</b> que sur ton PC ! Ajoute simplement cette <b>Redirect URI</b> dans ton app sur le Spotify Developer Dashboard :
+        </div>
+        <div class="uri-box" id="redirectUriBox"></div>
+        <div class="action-row">
+          <button class="glass-btn" id="copyUriBtn" type="button" style="flex:1;">📋 Copier Redirect URI</button>
+          <a class="glass-btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;">↗ Dashboard</a>
+        </div>
+        <div class="input-pill">
+          <input id="clientIdInput" class="glass-input" type="text" autocomplete="off" spellcheck="false" placeholder="Colle ton Spotify Client ID (32 caractères)…" />
+        </div>
+        <div class="action-row">
+          <button class="primary-btn" id="connectSpotifyBtn" type="button">Connecter Spotify</button>
+          <button class="skip-btn" id="disconnectSpotifyBtn" type="button" style="display:none;">Déconnecter</button>
+        </div>
+        <div class="cfg-msg" id="cfgMsg"></div>
+      </div>
+
+      <div class="glass-card cfg-card">
+        <div class="cfg-title">📱 Appareil Spotify actif</div>
+        <div class="cfg-text">
+          Si Spotify est en veille sur ton Pixel 7, ouvre-le 1 seconde puis clique sur <b>Actualiser les appareils</b> :
+        </div>
+        <div class="action-row">
+          <button class="glass-btn" id="refreshDevicesBtn" type="button" style="flex:1;">↻ Actualiser appareils</button>
+          <a class="glass-btn spotify" href="spotify:" style="text-decoration:none;text-align:center;flex:0 0 auto;">Ouvrir Spotify</a>
+        </div>
+        <div class="device-list" id="deviceList"></div>
+      </div>
+
+      <div class="glass-card cfg-card">
+        <div class="cfg-title">🎯 Progression du Quizz</div>
+        <div class="cfg-text" id="progressSummary">252 morceaux embarqués hors ligne.</div>
+        <button class="skip-btn" id="resetQuizBtn" type="button">↻ Réinitialiser le score et les révisions</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Dock inférieur flottant -->
+  <nav class="bottom-dock">
+    <button class="dock-btn active" id="navQuiz" type="button">🎯 Quizz</button>
+    <button class="dock-btn" id="navSearch" type="button">🔍 Recherche</button>
+    <button class="dock-btn" id="navConfig" type="button">⚙ Spotify</button>
+  </nav>
+
+<script src="tracks.js"></script>
+<script>
+(() => {
+  const DECADE_ORDER = [
+    "1900s", "1920s", "1930s", "1940s", "1950s", "1960s",
+    "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"
+  ];
+
+  const DECADE_COLORS = {
+    "1900s": { bg: "#CBD5E1", fg: "#0F172A", rgb: "203, 213, 225" },
+    "1920s": { bg: "#78350F", fg: "#FFFFFF", rgb: "180, 83, 9" },
+    "1930s": { bg: "#991B1B", fg: "#FFFFFF", rgb: "220, 38, 38" },
+    "1940s": { bg: "#FDE047", fg: "#0F172A", rgb: "250, 204, 21" },
+    "1950s": { bg: "#16A34A", fg: "#FFFFFF", rgb: "34, 197, 94" },
+    "1960s": { bg: "#2563EB", fg: "#FFFFFF", rgb: "59, 130, 246" },
+    "1970s": { bg: "#F97316", fg: "#FFFFFF", rgb: "249, 115, 22" },
+    "1980s": { bg: "#EC4899", fg: "#FFFFFF", rgb: "236, 72, 153" },
+    "1990s": { bg: "#7C3AED", fg: "#FFFFFF", rgb: "139, 92, 246" },
+    "2000s": { bg: "#22D3EE", fg: "#0F172A", rgb: "34, 211, 238" },
+    "2010s": { bg: "#A3E635", fg: "#0F172A", rgb: "163, 230, 53" },
+    "2020s": { bg: "#111827", fg: "#FFFFFF", rgb: "148, 163, 184" }
+  };
+
+  const STYLE_DOTS = {
+    "Jazz": "#60A5FA",
+    "Soul": "#F59E0B",
+    "Chanson française": "#818CF8",
+    "Rap": "#F43F5E",
+    "Rock": "#EF4444",
+    "Electro": "#C084FC",
+    "Disco": "#F472B6",
+    "Funk": "#FB923C",
+    "Blues": "#38BDF8",
+    "Gospel": "#FACC15",
+    "Folk": "#4ADE80"
+  };
+
+  const AUTH_KEY = "pg_spotify_auth_v1";
+  const PKCE_KEY = "pg_spotify_pkce_v1";
+  const QUIZ_KEY = "pg_quiz_progress_v1";
+  const REDIRECT_URI = window.location.origin + window.location.pathname;
+  const SCOPES = "user-modify-playback-state user-read-playback-state";
+
+  const root = document.documentElement;
+  const rawTracks = Array.isArray(window.PLAYLIST_TRACKS) ? window.PLAYLIST_TRACKS : [];
+
+  function haptic(pattern) {
+    if (navigator.vibrate) {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
+  }
+
+  function norm(s) {
+    return (s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/['’`]/g, "'")
+      .replace(/[^a-z0-9'\s&-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let curr = [i];
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      }
+      for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+    }
+    return prev[b.length];
+  }
+
+  const allTracks = rawTracks.map((t) => ({
+    ...t,
+    _title: norm(t.titre),
+    _artist: norm(t.artiste),
+    _blob: norm(`${t.artiste} ${t.titre} ${t.decennie} ${t.style}`)
+  }));
+
+  // ==================== SPOTIFY WEB API (PKCE) ====================
+  let auth = loadAuth();
+  let selectedDeviceId = localStorage.getItem("pg_device_id") || "";
+  let selectedDeviceName = localStorage.getItem("pg_device_name") || "";
+
+  function loadAuth() {
+    try {
+      const s = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+      return s && s.refresh_token ? s : null;
+    } catch (_) { return null; }
+  }
+
+  function saveAuth(a) {
+    auth = a;
+    if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+    else localStorage.removeItem(AUTH_KEY);
+    updateSpotifyBadges();
+  }
+
+  function b64url(bytes) {
+    let str = "";
+    for (const b of bytes) str += String.fromCharCode(b);
+    return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  async function startSpotifyLogin(clientId) {
+    const cid = clientId.trim();
+    if (cid.length < 16 || !/^[A-Za-z0-9]+$/.test(cid)) {
+      cfgMsg.textContent = "Client ID invalide (32 caractères alphanumériques).";
+      return;
+    }
+    const verifierBytes = new Uint8Array(48);
+    crypto.getRandomValues(verifierBytes);
+    const verifier = b64url(verifierBytes);
+    const digestBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    const challenge = b64url(new Uint8Array(digestBuf));
+    const stateBytes = new Uint8Array(16);
+    crypto.getRandomValues(stateBytes);
+    const state = b64url(stateBytes);
+
+    localStorage.setItem(PKCE_KEY, JSON.stringify({ cid, verifier, state }));
+
+    const params = new URLSearchParams({
+      response_type: "code",
+      client_id: cid,
+      scope: SCOPES,
+      redirect_uri: REDIRECT_URI,
+      state,
+      code_challenge_method: "S256",
+      code_challenge: challenge
+    });
+    window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+  }
+
+  async function handleOAuthCallback() {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const state = params.get("state");
+    const err = params.get("error");
+    if (!code && !err) return;
+
+    // Nettoie l'URL immédiatement
+    history.replaceState({}, document.title, window.location.pathname);
+
+    if (err) {
+      cfgMsg.textContent = `Connexion Spotify annulée (${err}).`;
+      switchTab("config");
+      return;
+    }
+
+    let pkce = null;
+    try { pkce = JSON.parse(localStorage.getItem(PKCE_KEY) || "null"); } catch (_) {}
+    localStorage.removeItem(PKCE_KEY);
+
+    if (!pkce || pkce.state !== state) {
+      cfgMsg.textContent = "État OAuth invalide. Réessaie la connexion.";
+      switchTab("config");
+      return;
+    }
+
+    cfgMsg.textContent = "Finalisation de la connexion Spotify…";
+    try {
+      const resp = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: pkce.cid,
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT_URI,
+          code_verifier: pkce.verifier
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.access_token) {
+        throw new Error(data.error_description || data.error || `HTTP ${resp.status}`);
+      }
+      saveAuth({
+        client_id: pkce.cid,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || "",
+        expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600)
+      });
+      cfgMsg.textContent = "✓ Connecté à l'API Spotify !";
+      await refreshDevices();
+      switchTab("quiz");
+    } catch (e) {
+      cfgMsg.textContent = `Échec connexion : ${e.message}`;
+      switchTab("config");
+    }
+  }
+
+  async function getValidToken(forceRefresh = false) {
+    if (!auth) throw new Error("Connecte l'API Spotify dans l'onglet ⚙ Spotify.");
+    const now = Math.floor(Date.now() / 1000);
+    if (!forceRefresh && auth.access_token && now + 60 < auth.expires_at) {
+      return auth.access_token;
+    }
+    if (!auth.refresh_token) {
+      throw new Error("Session expirée — reconnecte-toi dans ⚙ Spotify.");
+    }
+    const resp = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: auth.client_id,
+        grant_type: "refresh_token",
+        refresh_token: auth.refresh_token
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.access_token) {
+      throw new Error("Renouvellement token refusé — reconnecte Spotify.");
+    }
+    saveAuth({
+      client_id: auth.client_id,
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || auth.refresh_token,
+      expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600)
+    });
+    return auth.access_token;
+  }
+
+  async function refreshDevices() {
+    if (!auth) {
+      deviceList.innerHTML = `<div class="cfg-text">Connecte d'abord ton compte Spotify ci-dessus.</div>`;
+      return [];
+    }
+    try {
+      const token = await getValidToken();
+      const resp = await fetch("https://api.spotify.com/v1/me/player/devices", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await resp.json();
+      const devs = (data.devices || []).filter((d) => !d.is_restricted && d.id);
+      deviceList.innerHTML = "";
+
+      if (!devs.length) {
+        deviceList.innerHTML = `<div class="cfg-text">Aucun appareil actif. Ouvre l'app Spotify sur ton Pixel 7 et lance 1 s de musique.</div>`;
+        return [];
+      }
+
+      // Choisit l'appareil actif par défaut ou le téléphone
+      if (!selectedDeviceId || !devs.some((d) => d.id === selectedDeviceId)) {
+        const best = devs.find((d) => d.is_active) || devs.find((d) => d.type === "Smartphone") || devs[0];
+        selectedDeviceId = best.id;
+        selectedDeviceName = best.name;
+        localStorage.setItem("pg_device_id", selectedDeviceId);
+        localStorage.setItem("pg_device_name", selectedDeviceName);
+      }
+
+      devs.forEach((d) => {
+        const row = document.createElement("div");
+        row.className = "device-item" + (d.id === selectedDeviceId ? " active" : "");
+        row.innerHTML = `<span>${d.type === "Smartphone" ? "📱" : "💻"} ${d.name}</span><span>${d.is_active ? "● Actif" : "Sélectionner"}</span>`;
+        row.addEventListener("click", () => {
+          selectedDeviceId = d.id;
+          selectedDeviceName = d.name;
+          localStorage.setItem("pg_device_id", selectedDeviceId);
+          localStorage.setItem("pg_device_name", selectedDeviceName);
+          updateSpotifyBadges();
+          refreshDevices();
+        });
+        deviceList.appendChild(row);
+      });
+      updateSpotifyBadges();
+      return devs;
+    } catch (e) {
+      deviceList.innerHTML = `<div class="cfg-text">${e.message}</div>`;
+      return [];
+    }
+  }
+
+  async function playTrackApi(trackId) {
+    if (!trackId) return;
+    if (!auth) {
+      blindSub.textContent = "Connecte l'API Spotify dans ⚙ Spotify pour jouer sans quitter l'app";
+      window.location.href = `spotify:track:${trackId}`;
+      return;
+    }
+
+    const doPut = async (token, devId) => {
+      const q = devId ? `?device_id=${encodeURIComponent(devId)}` : "";
+      return fetch(`https://api.spotify.com/v1/me/player/play${q}`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ uris: [`spotify:track:${trackId}`], position_ms: 0 })
+      });
+    };
+
+    try {
+      let token = await getValidToken(false);
+      let resp = await doPut(token, selectedDeviceId);
+
+      if (resp.status === 401) {
+        token = await getValidToken(true);
+        resp = await doPut(token, selectedDeviceId);
+      }
+
+      if (resp.status === 404) {
+        const devs = await refreshDevices();
+        if (devs.length && selectedDeviceId) {
+          resp = await doPut(token, selectedDeviceId);
+        }
+      }
+
+      if (resp.ok || resp.status === 204) {
+        eqBars.classList.add("playing");
+        if (!quiz.answered) {
+          blindSub.textContent = selectedDeviceName ? `En lecture sur ${selectedDeviceName}` : "En lecture sur Spotify";
+        }
+      } else {
+        eqBars.classList.remove("playing");
+        const txt = await resp.text().catch(() => "");
+        if (resp.status === 403 && txt.toLowerCase().includes("premium")) {
+          blindSub.textContent = "Spotify Premium requis pour piloter la lecture via l'API.";
+        } else if (resp.status === 404) {
+          blindSub.textContent = "Ouvre Spotify 1 seconde sur ton Pixel 7 puis clique Relancer.";
+        } else {
+          blindSub.textContent = `Erreur Spotify (${resp.status}) — réessaie`;
+        }
+      }
+    } catch (e) {
+      eqBars.classList.remove("playing");
+      blindSub.textContent = e.message;
+    }
+  }
+
+  async function togglePauseApi() {
+    if (!auth) {
+      blindSub.textContent = "Connecte d'abord l'API Spotify dans ⚙ Spotify.";
+      return;
+    }
+    try {
+      const token = await getValidToken();
+      const stResp = await fetch("https://api.spotify.com/v1/me/player", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      let isPlaying = true;
+      if (stResp.status === 200) {
+        const st = await stResp.json();
+        isPlaying = Boolean(st.is_playing);
+      }
+      const endpoint = isPlaying ? "pause" : "play";
+      const q = selectedDeviceId ? `?device_id=${encodeURIComponent(selectedDeviceId)}` : "";
+      await fetch(`https://api.spotify.com/v1/me/player/${endpoint}${q}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      eqBars.classList.toggle("playing", !isPlaying);
+      if (!quiz.answered) blindSub.textContent = isPlaying ? "En pause" : "Lecture reprise";
+    } catch (e) {
+      blindSub.textContent = e.message;
+    }
+  }
+
+  async function seekForwardApi(deltaMs) {
+    if (!auth) return;
+    try {
+      const token = await getValidToken();
+      const stResp = await fetch("https://api.spotify.com/v1/me/player", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (stResp.status !== 200) return;
+      const st = await stResp.json();
+      const nextPos = (st.progress_ms || 0) + deltaMs;
+      await fetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${nextPos}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!quiz.answered) blindSub.textContent = `Avancé de +${Math.round(deltaMs / 1000)} s`;
+    } catch (_) {}
+  }
+
+  // ==================== ELEMENTS UI ====================
+  const topSpotifyChip = document.getElementById("topSpotifyChip");
+  const topSpotifyLabel = document.getElementById("topSpotifyLabel");
+  const viewQuiz = document.getElementById("viewQuiz");
+  const viewSearch = document.getElementById("viewSearch");
+  const viewConfig = document.getElementById("viewConfig");
+  const navQuiz = document.getElementById("navQuiz");
+  const navSearch = document.getElementById("navSearch");
+  const navConfig = document.getElementById("navConfig");
+
+  // Quizz
+  const statScore = document.getElementById("statScore");
+  const statStreak = document.getElementById("statStreak");
+  const statReview = document.getElementById("statReview");
+  const quizStyleFilter = document.getElementById("quizStyleFilter");
+  const eqBars = document.getElementById("eqBars");
+  const blindTitle = document.getElementById("blindTitle");
+  const blindSub = document.getElementById("blindSub");
+  const reviewBadge = document.getElementById("reviewBadge");
+  const quizPlayBtn = document.getElementById("quizPlayBtn");
+  const quizPauseBtn = document.getElementById("quizPauseBtn");
+  const quizSeekBtn = document.getElementById("quizSeekBtn");
+  const quizDecadeGrid = document.getElementById("quizDecadeGrid");
+  const quizGenreGrid = document.getElementById("quizGenreGrid");
+  const quizArtistInput = document.getElementById("quizArtistInput");
+  const artistSuggestions = document.getElementById("artistSuggestions");
+  const secDecade = document.getElementById("secDecade");
+  const secGenre = document.getElementById("secGenre");
+  const secArtist = document.getElementById("secArtist");
+  const markDecade = document.getElementById("markDecade");
+  const markGenre = document.getElementById("markGenre");
+  const markArtist = document.getElementById("markArtist");
+  const quizSubmitBtn = document.getElementById("quizSubmitBtn");
+  const quizSkipBtn = document.getElementById("quizSkipBtn");
+  const answerCard = document.getElementById("answerCard");
+  const answerVerdict = document.getElementById("answerVerdict");
+  const answerRepeat = document.getElementById("answerRepeat");
+  const answerSong = document.getElementById("answerSong");
+  const answerArtist = document.getElementById("answerArtist");
+  const answerDecade = document.getElementById("answerDecade");
+  const answerStyle = document.getElementById("answerStyle");
+
+  // Recherche
+  const searchInput = document.getElementById("searchInput");
+  const searchClearBtn = document.getElementById("searchClearBtn");
+  const heroTitle = document.getElementById("heroTitle");
+  const heroArtist = document.getElementById("heroArtist");
+  const heroDecade = document.getElementById("heroDecade");
+  const heroDot = document.getElementById("heroDot");
+  const heroStyle = document.getElementById("heroStyle");
+  const heroPlayBtn = document.getElementById("heroPlayBtn");
+  const resultsList = document.getElementById("resultsList");
+
+  // Config
+  const redirectUriBox = document.getElementById("redirectUriBox");
+  const copyUriBtn = document.getElementById("copyUriBtn");
+  const clientIdInput = document.getElementById("clientIdInput");
+  const connectSpotifyBtn = document.getElementById("connectSpotifyBtn");
+  const disconnectSpotifyBtn = document.getElementById("disconnectSpotifyBtn");
+  const cfgMsg = document.getElementById("cfgMsg");
+  const refreshDevicesBtn = document.getElementById("refreshDevicesBtn");
+  const deviceList = document.getElementById("deviceList");
+  const progressSummary = document.getElementById("progressSummary");
+  const resetQuizBtn = document.getElementById("resetQuizBtn");
+
+  redirectUriBox.textContent = REDIRECT_URI;
+
+  function setAura(decade) {
+    const c = DECADE_COLORS[decade] || { bg: "#38BDF8", fg: "#0F172A", rgb: "56, 189, 248" };
+    root.style.setProperty("--aura", c.bg);
+    root.style.setProperty("--aura-rgb", c.rgb);
+  }
+
+  function updateSpotifyBadges() {
+    const connected = Boolean(auth);
+    topSpotifyChip.classList.toggle("connected", connected);
+    topSpotifyLabel.textContent = connected
+      ? (selectedDeviceName ? `Spotify · ${selectedDeviceName}` : "Spotify API")
+      : "Connecter Spotify";
+    disconnectSpotifyBtn.style.display = connected ? "inline-block" : "none";
+    if (auth && auth.client_id && !clientIdInput.value) {
+      clientIdInput.value = auth.client_id;
+    }
+  }
+
+  let activeTab = "quiz";
+  function switchTab(tab) {
+    activeTab = tab;
+    viewQuiz.classList.toggle("hidden", tab !== "quiz");
+    viewSearch.classList.toggle("hidden", tab !== "search");
+    viewConfig.classList.toggle("hidden", tab !== "config");
+    navQuiz.classList.toggle("active", tab === "quiz");
+    navSearch.classList.toggle("active", tab === "search");
+    navConfig.classList.toggle("active", tab === "config");
+    if (tab === "config" && auth) refreshDevices();
+  }
+
+  // ==================== LOGIQUE RECHERCHE ====================
+  let filtered = allTracks.slice();
+  let selectedIdx = 0;
+
+  function renderSearchHero(t) {
+    if (!t) {
+      heroTitle.textContent = "Aucun morceau trouvé";
+      heroArtist.textContent = "Essaie un autre titre ou artiste";
+      heroDecade.textContent = "—";
+      heroDecade.style.background = "rgba(255,255,255,0.14)";
+      heroDecade.style.color = "#CBD5E1";
+      heroStyle.textContent = "—";
+      heroPlayBtn.style.display = "none";
+      return;
+    }
+    const dc = DECADE_COLORS[t.decennie] || { bg: "#38BDF8", fg: "#0F172A" };
+    heroTitle.textContent = t.titre;
+    heroArtist.textContent = t.artiste;
+    heroDecade.textContent = t.decennie;
+    heroDecade.style.background = dc.bg;
+    heroDecade.style.color = dc.fg;
+    heroStyle.textContent = t.style;
+    heroDot.style.background = STYLE_DOTS[t.style] || "#38BDF8";
+    heroPlayBtn.style.display = t.spotify_id ? "inline-block" : "none";
+    setAura(t.decennie);
+  }
+
+  function runSearch() {
+    const q = norm(searchInput.value);
+    searchClearBtn.classList.toggle("visible", searchInput.value.length > 0);
+    const tokens = q ? q.split(/\s+/) : [];
+    if (!tokens.length) {
+      filtered = allTracks.slice();
+    } else {
+      const scored = [];
+      for (const t of allTracks) {
+        if (tokens.every((tok) => t._blob.includes(tok))) {
+          let score = 2;
+          if (t._title.startsWith(q) || t._artist.startsWith(q)) score = 0;
+          else if (t._title.includes(q) || t._artist.includes(q)) score = 1;
+          scored.push([score, t]);
+        }
+      }
+      scored.sort((a, b) => a[0] - b[0]);
+      filtered = scored.map((p) => p[1]);
+    }
+    selectedIdx = 0;
+    renderSearchHero(filtered[0] || null);
+    resultsList.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    const limit = Math.min(filtered.length, 90);
+    for (let i = 0; i < limit; i++) {
+      const t = filtered[i];
+      const dc = DECADE_COLORS[t.decennie] || { bg: "#334155", fg: "#FFFFFF" };
+      const row = document.createElement("div");
+      row.className = "result-row" + (i === 0 ? " selected" : "");
+      row.innerHTML = `
+        <div class="row-meta">
+          <div class="row-title"></div>
+          <div class="row-artist"></div>
+        </div>
+        <div class="row-tags">
+          <span class="mini-dec"></span>
+          <span class="mini-sty"></span>
+        </div>`;
+      row.querySelector(".row-title").textContent = t.titre;
+      row.querySelector(".row-artist").textContent = t.artiste;
+      const md = row.querySelector(".mini-dec");
+      md.textContent = t.decennie;
+      md.style.background = dc.bg;
+      md.style.color = dc.fg;
+      row.querySelector(".mini-sty").textContent = t.style;
+      row.addEventListener("click", () => {
+        selectedIdx = i;
+        resultsList.querySelectorAll(".result-row").forEach((el, idx) => el.classList.toggle("selected", idx === i));
+        renderSearchHero(t);
+        haptic(10);
+      });
+      frag.appendChild(row);
+    }
+    resultsList.appendChild(frag);
+  }
+
+  // ==================== LOGIQUE QUIZZ ====================
+  const quiz = {
+    started: false,
+    pool: [],
+    queue: [],
+    reviewMap: new Map(),
+    current: null,
+    selectedDecade: null,
+    selectedGenre: null,
+    answered: false,
+    scoreRight: 0,
+    scoreTotal: 0,
+    streak: 0,
+    autoTimer: null,
+    uniqueArtists: []
+  };
+
+  function trackKey(t) {
+    return `${t.spotify_id || t.num}::${t.artiste}::${t.titre}`;
+  }
+
+  function saveQuizProgress() {
+    try {
+      localStorage.setItem(QUIZ_KEY, JSON.stringify({
+        scoreRight: quiz.scoreRight,
+        scoreTotal: quiz.scoreTotal,
+        streak: quiz.streak,
+        reviews: Array.from(quiz.reviewMap.entries())
+      }));
+    } catch (_) {}
+  }
+
+  function loadQuizProgress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null");
+      if (!saved) return;
+      quiz.scoreRight = saved.scoreRight || 0;
+      quiz.scoreTotal = saved.scoreTotal || 0;
+      quiz.streak = saved.streak || 0;
+      if (Array.isArray(saved.reviews)) {
+        quiz.reviewMap = new Map(saved.reviews);
+      }
+    } catch (_) {}
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function artistMatches(guessRaw, actualRaw) {
+    const g = norm(guessRaw);
+    if (!g || g.length < 2) return false;
+    const full = norm(actualRaw);
+    if (g === full) return true;
+    const candidates = [full];
+    for (const part of actualRaw.split(/,|&|-|\bfeat\.?\b/i)) {
+      const np = norm(part);
+      if (np.length >= 3) candidates.push(np);
+    }
+    for (const cand of candidates) {
+      if (g === cand) return true;
+      const candNoThe = cand.replace(/^the\s+/, "");
+      const gNoThe = g.replace(/^the\s+/, "");
+      if (gNoThe === candNoThe) return true;
+      const words = candNoThe.split(" ").filter((w) => w.length >= 4);
+      if (gNoThe.length >= 4 && words.includes(gNoThe)) return true;
+      if (gNoThe.length >= 5 && candNoThe.length >= 5) {
+        const dist = levenshtein(gNoThe, candNoThe);
+        if (dist <= 1) return true;
+        if (candNoThe.length >= 10 && dist <= 2) return true;
+      }
+    }
+    return false;
+  }
+
+  function extractArtists() {
+    const set = new Set();
+    for (const t of allTracks) {
+      if (t.artiste) set.add(t.artiste);
+      for (const p of t.artiste.split(/,|&|\bfeat\.?\b/i)) {
+        const clean = p.trim();
+        if (clean.length >= 3) set.add(clean);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "fr"));
+  }
+
+  function updateQuizStats() {
+    statScore.textContent = `✓ ${quiz.scoreRight}/${quiz.scoreTotal}`;
+    statStreak.textContent = `🔥 ${quiz.streak}`;
+    let pending = 0;
+    for (const v of quiz.reviewMap.values()) if (v > 0) pending++;
+    statReview.textContent = `🔁 ${pending}`;
+    progressSummary.textContent = `252 morceaux hors ligne · Score : ${quiz.scoreRight}/${quiz.scoreTotal} · ${pending} morceau(x) en révision espacée.`;
+  }
+
+  function buildQuizControls() {
+    quizDecadeGrid.innerHTML = "";
+    for (const dec of DECADE_ORDER) {
+      const c = DECADE_COLORS[dec];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dec-btn";
+      btn.textContent = dec;
+      btn.dataset.value = dec;
+      btn.style.background = c.bg;
+      btn.style.color = c.fg;
+      btn.addEventListener("click", () => {
+        if (quiz.answered) return;
+        haptic(12);
+        quiz.selectedDecade = dec;
+        quizDecadeGrid.querySelectorAll(".dec-btn").forEach((b) => b.classList.toggle("selected", b.dataset.value === dec));
+      });
+      quizDecadeGrid.appendChild(btn);
+    }
+
+    const counts = {};
+    for (const t of allTracks) if (t.style) counts[t.style] = (counts[t.style] || 0) + 1;
+    const styles = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+
+    quizGenreGrid.innerHTML = "";
+    for (const st of styles) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gen-btn";
+      btn.dataset.value = st;
+      btn.innerHTML = `<span class="style-dot" style="background:${STYLE_DOTS[st] || "#38BDF8"}"></span><span>${st}</span>`;
+      btn.addEventListener("click", () => {
+        if (quiz.answered) return;
+        haptic(12);
+        quiz.selectedGenre = st;
+        quizGenreGrid.querySelectorAll(".gen-btn").forEach((b) => b.classList.toggle("selected", b.dataset.value === st));
+      });
+      quizGenreGrid.appendChild(btn);
+    }
+
+    quizStyleFilter.innerHTML = `<option value="ALL">Tous (${allTracks.length})</option>`;
+    for (const st of styles) {
+      const opt = document.createElement("option");
+      opt.value = st;
+      opt.textContent = `${st} (${counts[st]})`;
+      quizStyleFilter.appendChild(opt);
+    }
+    quiz.uniqueArtists = extractArtists();
+  }
+
+  function rebuildQuizPool() {
+    const filter = quizStyleFilter.value || "ALL";
+    const seen = new Set();
+    quiz.pool = [];
+    for (const t of allTracks) {
+      if (filter !== "ALL" && t.style !== filter) continue;
+      const k = trackKey(t);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      quiz.pool.push(t);
+    }
+    quiz.queue = shuffle(quiz.pool).map((t) => ({ track: t, isReview: false }));
+    // Réinjecte les morceaux précédemment ratés en tête de file espacée
+    for (const t of quiz.pool) {
+      const pending = quiz.reviewMap.get(trackKey(t)) || 0;
+      if (pending > 0) {
+        const pos = Math.min(2, quiz.queue.length);
+        quiz.queue.splice(pos, 0, { track: t, isReview: true });
+      }
+    }
+    updateQuizStats();
+  }
+
+  function scheduleSpacedRepetitions(track) {
+    const k = trackKey(track);
+    const prev = quiz.reviewMap.get(k) || 0;
+    const offsets = [2, 5, 11];
+    let added = 0;
+    for (const offset of offsets) {
+      let pos = Math.min(offset, quiz.queue.length);
+      while (
+        pos < quiz.queue.length &&
+        (trackKey(quiz.queue[pos].track) === k ||
+          (pos > 0 && trackKey(quiz.queue[pos - 1].track) === k))
+      ) {
+        pos++;
+      }
+      quiz.queue.splice(pos, 0, { track, isReview: true });
+      added++;
+    }
+    quiz.reviewMap.set(k, prev + added);
+    saveQuizProgress();
+    updateQuizStats();
+    return added;
+  }
+
+  function resetQuestionUI() {
+    quiz.selectedDecade = null;
+    quiz.selectedGenre = null;
+    quiz.answered = false;
+    if (quiz.autoTimer) {
+      clearTimeout(quiz.autoTimer);
+      quiz.autoTimer = null;
+    }
+    quizDecadeGrid.querySelectorAll(".dec-btn").forEach((b) => b.classList.remove("selected"));
+    quizGenreGrid.querySelectorAll(".gen-btn").forEach((b) => b.classList.remove("selected"));
+    quizArtistInput.value = "";
+    artistSuggestions.classList.remove("open");
+    artistSuggestions.innerHTML = "";
+
+    secDecade.classList.remove("ok", "bad");
+    secGenre.classList.remove("ok", "bad");
+    secArtist.classList.remove("ok", "bad");
+    markDecade.textContent = "";
+    markGenre.textContent = "";
+    markArtist.textContent = "";
+    answerCard.className = "glass-card answer-card";
+    quizSubmitBtn.textContent = "Valider";
+    quizSubmitBtn.classList.remove("next-mode");
+    quizSkipBtn.style.display = "inline-block";
+  }
+
+  function nextQuizTrack(playNow = true) {
+    resetQuestionUI();
+    if (!quiz.queue.length) {
+      quiz.queue = shuffle(quiz.pool).map((t) => ({ track: t, isReview: false }));
+    }
+    if (!quiz.queue.length) return;
+
+    const item = quiz.queue.shift();
+    quiz.current = item.track;
+    quiz.started = true;
+
+    if (item.isReview) {
+      const k = trackKey(item.track);
+      const rem = (quiz.reviewMap.get(k) || 1) - 1;
+      if (rem <= 0) quiz.reviewMap.delete(k);
+      else quiz.reviewMap.set(k, rem);
+      saveQuizProgress();
+    }
+
+    setAura("default");
+    blindTitle.textContent = "Écoute en cours…";
+    blindSub.textContent = auth ? "Lancement via API Spotify…" : "Connecte l'API Spotify dans ⚙ Spotify";
+    reviewBadge.classList.toggle("visible", item.isReview);
+    quizPlayBtn.textContent = "↻ Relancer";
+    updateQuizStats();
+
+    viewQuiz.scrollTo({ top: 0, behavior: "smooth" });
+    if (playNow && quiz.current.spotify_id) {
+      playTrackApi(quiz.current.spotify_id);
+    }
+  }
+
+  function evaluateQuiz(forceSkip = false) {
+    if (!quiz.current || quiz.answered) {
+      nextQuizTrack(true);
+      return;
+    }
+
+    const t = quiz.current;
+    const decOk = !forceSkip && quiz.selectedDecade === t.decennie;
+    const genOk = !forceSkip && quiz.selectedGenre === t.style;
+    const artOk = !forceSkip && artistMatches(quizArtistInput.value, t.artiste);
+    const allOk = decOk && genOk && artOk;
+
+    quiz.answered = true;
+    quiz.scoreTotal++;
+    artistSuggestions.classList.remove("open");
+
+    secDecade.classList.add(decOk ? "ok" : "bad");
+    markDecade.textContent = decOk ? "✓ Juste" : `✕ ${t.decennie}`;
+    markDecade.className = "q-mark " + (decOk ? "ok" : "bad");
+
+    secGenre.classList.add(genOk ? "ok" : "bad");
+    markGenre.textContent = genOk ? "✓ Juste" : `✕ ${t.style}`;
+    markGenre.className = "q-mark " + (genOk ? "ok" : "bad");
+
+    secArtist.classList.add(artOk ? "ok" : "bad");
+    markArtist.textContent = artOk ? "✓ Juste" : `✕ ${t.artiste}`;
+    markArtist.className = "q-mark " + (artOk ? "ok" : "bad");
+
+    const dc = DECADE_COLORS[t.decennie] || { bg: "#38BDF8", fg: "#0F172A" };
+    setAura(t.decennie);
+    answerDecade.textContent = t.decennie;
+    answerDecade.style.background = dc.bg;
+    answerDecade.style.color = dc.fg;
+    answerStyle.textContent = t.style;
+    answerSong.textContent = t.titre;
+    answerArtist.textContent = t.artiste;
+    blindTitle.textContent = t.titre;
+    blindSub.textContent = t.artiste;
+
+    quizSkipBtn.style.display = "none";
+    quizSubmitBtn.classList.add("next-mode");
+
+    if (allOk) {
+      haptic([18, 45, 25]);
+      quiz.scoreRight++;
+      quiz.streak++;
+      answerCard.className = "glass-card answer-card visible correct";
+      answerVerdict.textContent = "✓ Parfait ! Morceau suivant…";
+      answerRepeat.textContent = "";
+      quizSubmitBtn.textContent = "Suivant →";
+      saveQuizProgress();
+      updateQuizStats();
+
+      quiz.autoTimer = setTimeout(() => {
+        if (activeTab === "quiz" && quiz.answered) nextQuizTrack(true);
+      }, 1300);
+    } else {
+      haptic(50);
+      quiz.streak = 0;
+      const reps = scheduleSpacedRepetitions(t);
+      answerCard.className = "glass-card answer-card visible wrong";
+      answerVerdict.textContent = forceSkip ? "Bonne réponse :" : "Pas tout à fait :";
+      answerRepeat.textContent = `🔁 Reviendra ${reps}× bientôt`;
+      quizSubmitBtn.textContent = "Morceau suivant →";
+      saveQuizProgress();
+      updateQuizStats();
+      answerCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  // Suggestions Artiste tactiles
+  quizArtistInput.addEventListener("input", () => {
+    const q = norm(quizArtistInput.value);
+    if (!q || q.length < 2 || quiz.answered) {
+      artistSuggestions.classList.remove("open");
+      return;
+    }
+    const matches = quiz.uniqueArtists
+      .filter((a) => norm(a).includes(q))
+      .sort((a, b) => (norm(a).startsWith(q) ? 0 : 1) - (norm(b).startsWith(q) ? 0 : 1) || a.length - b.length)
+      .slice(0, 6);
+
+    artistSuggestions.innerHTML = "";
+    if (!matches.length) {
+      artistSuggestions.classList.remove("open");
+      return;
+    }
+    for (const name of matches) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "ac-chip";
+      chip.textContent = name;
+      chip.addEventListener("click", () => {
+        haptic(10);
+        quizArtistInput.value = name;
+        artistSuggestions.classList.remove("open");
+      });
+      artistSuggestions.appendChild(chip);
+    }
+    artistSuggestions.classList.add("open");
+  });
+
+  // ==================== ÉVÉNEMENTS ====================
+  navQuiz.addEventListener("click", () => switchTab("quiz"));
+  navSearch.addEventListener("click", () => switchTab("search"));
+  navConfig.addEventListener("click", () => switchTab("config"));
+  topSpotifyChip.addEventListener("click", () => switchTab("config"));
+
+  quizStyleFilter.addEventListener("change", () => {
+    rebuildQuizPool();
+    if (quiz.started) nextQuizTrack(true);
+  });
+
+  quizPlayBtn.addEventListener("click", () => {
+    haptic(15);
+    if (!quiz.current) nextQuizTrack(true);
+    else playTrackApi(quiz.current.spotify_id);
+  });
+
+  quizPauseBtn.addEventListener("click", () => { haptic(12); togglePauseApi(); });
+  quizSeekBtn.addEventListener("click", () => { haptic(12); seekForwardApi(25000); });
+  quizSubmitBtn.addEventListener("click", () => evaluateQuiz(false));
+  quizSkipBtn.addEventListener("click", () => evaluateQuiz(true));
+
+  searchInput.addEventListener("input", runSearch);
+  searchClearBtn.addEventListener("click", () => { searchInput.value = ""; runSearch(); searchInput.focus(); });
+  heroPlayBtn.addEventListener("click", () => {
+    const t = filtered[selectedIdx];
+    if (t && t.spotify_id) playTrackApi(t.spotify_id);
+  });
+
+  copyUriBtn.addEventListener("click", () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(REDIRECT_URI).catch(() => {});
+    copyUriBtn.textContent = "✓ Copié !";
+    setTimeout(() => { copyUriBtn.textContent = "📋 Copier Redirect URI"; }, 1400);
+  });
+
+  connectSpotifyBtn.addEventListener("click", () => startSpotifyLogin(clientIdInput.value));
+  disconnectSpotifyBtn.addEventListener("click", () => {
+    saveAuth(null);
+    cfgMsg.textContent = "Déconnecté.";
+    deviceList.innerHTML = "";
+  });
+  refreshDevicesBtn.addEventListener("click", refreshDevices);
+
+  resetQuizBtn.addEventListener("click", () => {
+    quiz.scoreRight = 0;
+    quiz.scoreTotal = 0;
+    quiz.streak = 0;
+    quiz.reviewMap.clear();
+    localStorage.removeItem(QUIZ_KEY);
+    rebuildQuizPool();
+    resetQuestionUI();
+    quiz.current = null;
+    quiz.started = false;
+    blindTitle.textContent = "Prêt pour le Blind Test";
+    blindSub.textContent = "Score réinitialisé — appuie sur Lancer";
+    quizPlayBtn.textContent = "▶ Lancer sur Spotify";
+  });
+
+  // Enregistrement Service Worker PWA
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  // Boot
+  loadQuizProgress();
+  buildQuizControls();
+  rebuildQuizPool();
+  runSearch();
+  updateSpotifyBadges();
+  handleOAuthCallback();
+})();
+</script>
+</body>
+</html>
