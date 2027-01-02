@@ -1,4 +1,4 @@
-const CACHE_NAME = "playlist-glass-v1";
+const CACHE_NAME = "playlist-glass-v2";
 const ASSETS = [
   "./",
   "./index.html",
