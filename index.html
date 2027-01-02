@@ -1717,24 +1717,21 @@
   function scheduleSpacedRepetitions(track) {
     const k = trackKey(track);
     const prev = quiz.reviewMap.get(k) || 0;
-    const offsets = [2, 5, 11];
-    let added = 0;
-    for (const offset of offsets) {
-      let pos = Math.min(offset, quiz.queue.length);
-      while (
-        pos < quiz.queue.length &&
-        (trackKey(quiz.queue[pos].track) === k ||
-          (pos > 0 && trackKey(quiz.queue[pos - 1].track) === k))
-      ) {
-        pos++;
-      }
-      quiz.queue.splice(pos, 0, { track, isReview: true });
-      added++;
+    // 1 seule répétition, après 2 ou 3 autres chansons
+    const offset = Math.random() < 0.5 ? 2 : 3;
+    let pos = Math.min(offset, quiz.queue.length);
+    while (
+      pos < quiz.queue.length &&
+      (trackKey(quiz.queue[pos].track) === k ||
+        (pos > 0 && trackKey(quiz.queue[pos - 1].track) === k))
+    ) {
+      pos++;
     }
-    quiz.reviewMap.set(k, prev + added);
+    quiz.queue.splice(pos, 0, { track, isReview: true });
+    quiz.reviewMap.set(k, prev + 1);
     saveQuizProgress();
     updateQuizStats();
-    return added;
+    return 1;
   }
 
   function resetQuestionUI() {
@@ -1854,10 +1851,10 @@
     } else {
       haptic(50);
       quiz.streak = 0;
-      const reps = scheduleSpacedRepetitions(t);
+      scheduleSpacedRepetitions(t);
       answerCard.className = "glass-card answer-card visible wrong";
       answerVerdict.textContent = forceSkip ? "Bonne réponse :" : "Pas tout à fait :";
-      answerRepeat.textContent = `🔁 Reviendra ${reps}× bientôt`;
+      answerRepeat.textContent = "🔁 Reviendra dans 2–3 morceaux";
       quizSubmitBtn.textContent = "Morceau suivant →";
       saveQuizProgress();
       updateQuizStats();
